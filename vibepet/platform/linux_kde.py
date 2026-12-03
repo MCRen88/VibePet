@@ -42,7 +42,15 @@ def xdg_set_autostart(on: bool, exec_cmd: str | None = None, icon: Path | None =
             XDG_ENTRY.unlink(missing_ok=True)
             return True
         XDG_ENTRY.parent.mkdir(parents=True, exist_ok=True)
-        cmd = exec_cmd or (f'"{sys.executable}"' if paths.is_frozen() else f'"{sys.executable}" -m vibepet.cli')
+        appimage = os.environ.get("APPIMAGE")
+        if exec_cmd:
+            cmd = exec_cmd
+        elif appimage:
+            cmd = f'"{appimage}"'
+        elif paths.is_frozen():
+            cmd = f'"{sys.executable}"'
+        else:
+            cmd = f'"{sys.executable}" -m vibepet.cli'
         ico = icon or (paths.bundled_assets_dir() / "icon.png")
         XDG_ENTRY.write_text(XDG_TEMPLATE.format(name=APP_NAME, exec=cmd, icon=ico), encoding="utf-8")
         return True
