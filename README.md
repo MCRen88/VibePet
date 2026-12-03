@@ -1,0 +1,28 @@
+# VibePet
+
+A lightweight, cross-platform desktop companion for **Windows** and **Linux** built with Python and PySide6.
+
+## Highlights
+
+- **Pluggable Skins (`.vibepet-skin`):** Switch skins on the fly, import community packs, or build your own from transparent WebM clips or green-screen MP4 videos.
+- **Customizable Monologues & Phrases:** Edit built-in speech bubble lines or add your own categories and overrides per skin.
+- **Living Behavior Engine:** Configurable moods, autonomy (free will), poke/hover/window-switch reactions, break reminders, late-night rhythm, and fullscreen quiet mode.
+- **Plugin System:** Extend VibePet with local plugins (e.g., Pomodoro timers, IDE/agent hooks, custom triggers) without modifying the core app.
+- **Cross-Platform:** Native desktop awareness and autostart adapters for Linux (KDE Wayland / X11) and Windows (Win32).
+
+## Quick Start (Development)
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest -q
+.venv/bin/vibepet
+```
+
+## Architecture
+
+- `vibepet/core/` — Pure, GUI-free state machine (`engine`), local intent classifier (`brain`), desk awareness (`awareness`), and layered phrase loader (`phrases`).
+- `vibepet/skins/` — Skin pack discovery, `.vibepet-skin` import/export, manifest validation, and WebM-to-WebP frame cache extraction.
+- `vibepet/plugins/` — Safe plugin discovery and lifecycle hooks.
+- `vibepet/platform/` — OS-specific adapters (`linux_kde`, `linux_x11`, `windows`).
+- `vibepet/ui/` — Frameless translucent `Stage`, system tray menu, and Studio settings window.
