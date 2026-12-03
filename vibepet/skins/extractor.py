@@ -1,9 +1,11 @@
 """Unpack VP9-with-alpha WebM clips into per-clip WebP frame sequences for Qt rendering."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from .. import paths
@@ -48,12 +50,13 @@ def extract_frames(skin_dir: Path, manifest: dict, frames_dir: Path, progress_cb
 
     frames_dir.mkdir(parents=True, exist_ok=True)
     clips = manifest.get("clips") or {}
-    unpacked = 0
-    for idx, name in enumerate(stale, 1):
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
+
+    def _unpack_one(name: str) -> tuple[str, str | None]:
         clip = clips.get(name) or {}
         src = skin_dir / clip.get("file", "")
         if not src.is_file():
-            continue
+            return name, None
         dst = frames_dir / name
         shutil.rmtree(dst, ignore_errors=True)
         dst.mkdir(parents=True, exist_ok=True)
@@ -65,12 +68,21 @@ def extract_frames(skin_dir: Path, manifest: dict, frames_dir: Path, progress_cb
             "-quality", "92", "-compression_level", "4",
             str(dst / "%04d.webp"),
         ]
-        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
         r = subprocess.run(cmd, capture_output=True, text=True, creationflags=creationflags)
         if r.returncode != 0:
-            return False, f"ffmpeg failed on {name}: {r.stderr.strip()}"
+            return name, f"ffmpeg failed on {name}: {r.stderr.strip()}"
         (dst / ".sig").write_text(str(clip.get("sig") or ""), encoding="utf-8")
-        unpacked += 1
-        if progress_cb:
-            progress_cb(idx, len(stale), name)
+        return name, None
+
+    workers = max(1, min(4, os.cpu_count() or 2, len(stale)))
+    unpacked = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(_unpack_one, name): name for name in stale}
+        for idx, fut in enumerate(as_completed(futures), 1):
+            name, err = fut.result()
+            if err:
+                return False, err
+            unpacked += 1
+            if progress_cb:
+                progress_cb(idx, len(stale), name)
     return True, f"unpacked {unpacked} clip(s)"

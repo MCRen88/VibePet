@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -11,7 +12,7 @@ from typing import Any
 if sys.platform.startswith("linux"):
     os.environ.setdefault("QT_QPA_PLATFORM", os.environ.get("VIBEPET_QPA", "xcb"))
 
-from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QObject, Qt, QTimer, Signal  # noqa: E402
 from PySide6.QtGui import QActionGroup, QCursor, QIcon  # noqa: E402
 from PySide6.QtNetwork import QLocalServer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon  # noqa: E402
@@ -27,6 +28,10 @@ from .ui.studio import SCALES, StudioDialog  # noqa: E402
 MOODS = ["neutral", "happy", "playful", "flirty", "tender", "curious", "tired", "worried", "sulky"]
 
 
+class _SkinSignals(QObject):
+    ready = Signal(str, bool, str)  # skin_id, ok, message
+
+
 class VibePetApp:
     def __init__(self, app: QApplication, *, skin_override: str | None = None) -> None:
         self.app = app
@@ -35,6 +40,9 @@ class VibePetApp:
         self.plugins = PluginManager()
         self.platform = create_platform_adapter()
         self.studio: StudioDialog | None = None
+        self._skin_signals = _SkinSignals()
+        self._skin_signals.ready.connect(self._finish_skin_switch)
+        self._switching_skin: str | None = None
 
         preferred_skin = skin_override or os.environ.get("VIBEPET_SKIN") or self.config.get("skin")
         skin = self.skins.resolve(preferred_skin)
@@ -146,10 +154,40 @@ class VibePetApp:
         except Exception as exc:
             return False, f"Invalid skin manifest: {exc}"
 
-        ok, msg = self.skins.ensure_frames(target, manifest)
-        if not ok:
-            return False, msg
+        if self.skins.needs_extract(target, manifest):
+            if self._switching_skin == target.skin_id:
+                return True, f"Preparing {target.name}..."
+            self._switching_skin = target.skin_id
+            self.stage.show_bubble(f"Preparing {target.name}...")
 
+            def _worker() -> None:
+                ok, msg = self.skins.ensure_frames(target, manifest)
+                self._skin_signals.ready.emit(target.skin_id, ok, msg)
+
+            threading.Thread(target=_worker, daemon=True).start()
+            return True, f"Preparing {target.name} in background..."
+
+        return self._apply_loaded_skin(target, manifest)
+
+    def _finish_skin_switch(self, skin_id: str, ok: bool, msg: str) -> None:
+        if self._switching_skin == skin_id:
+            self._switching_skin = None
+        if not ok:
+            self.stage.show_bubble(f"Skin error: {msg}")
+            return
+        target = self.skins.get(skin_id)
+        if target is None:
+            return
+        try:
+            manifest = self.skins.load_manifest(target)
+        except Exception as exc:
+            self.stage.show_bubble(f"Skin error: {exc}")
+            return
+        self._apply_loaded_skin(target, manifest)
+        if self.studio and self.studio.isVisible():
+            self.studio.refresh_all()
+
+    def _apply_loaded_skin(self, target: SkinInfo, manifest: dict) -> tuple[bool, str]:
         self.active_skin = target
         self.manifest = manifest
         self.config["skin"] = target.skin_id
