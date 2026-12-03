@@ -7,7 +7,7 @@ name = "vibepet"
 version = "0.1.0"
 description = "Cross-platform animated desktop companion with pluggable skins, customizable monologues, behavior tuning, and plugins."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "PySide6-Essentials>=6.8",

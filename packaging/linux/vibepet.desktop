@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VibePet
+Comment=Cross-platform animated desktop companion
+Exec=vibepet
+Icon=vibepet
+Categories=Utility;Amusement;
+Terminal=false
+StartupWMClass=vibepet
