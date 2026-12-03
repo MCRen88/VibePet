@@ -218,7 +218,7 @@ class Stage(QWidget):
 
     # ---- bubble ----------------------------------------------------------------------------
 
-    def show_bubble(self, text, ms):
+    def show_bubble(self, text, ms=4000):
         if not text:
             return
         self.bubble_text = text
