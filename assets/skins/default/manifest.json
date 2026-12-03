@@ -1,0 +1,152 @@
+{
+ "clips": {
+  "back_to_stand": {
+   "file": "clips/back_to_stand.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     35
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "5f69b8dd32f4",
+   "w": 252
+  },
+  "stand.idle": {
+   "file": "clips/stand.idle.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": true,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     18
+    ],
+    [
+     63,
+     70
+    ],
+    [
+     128,
+     191
+    ]
+   ],
+   "sig": "c599aeefa5fd",
+   "w": 252
+  },
+  "stand.think": {
+   "file": "clips/stand.think.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     24
+    ],
+    [
+     160,
+     191
+    ]
+   ],
+   "sig": "21cf920d35ac",
+   "w": 252
+  },
+  "stand.wave": {
+   "file": "clips/stand.wave.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     16
+    ],
+    [
+     153,
+     191
+    ]
+   ],
+   "sig": "db371083100a",
+   "w": 252
+  },
+  "stand.wind": {
+   "file": "clips/stand.wind.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     28
+    ],
+    [
+     156,
+     191
+    ]
+   ],
+   "sig": "2171e29de63a",
+   "w": 252
+  },
+  "stand.wink": {
+   "file": "clips/stand.wink.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     24
+    ],
+    [
+     142,
+     191
+    ]
+   ],
+   "sig": "5bd8121d134c",
+   "w": 252
+  },
+  "stand_to_back": {
+   "file": "clips/stand_to_back.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     9
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "cfc403b59738",
+   "w": 252
+  }
+ },
+ "stage": {
+  "h": 448,
+  "w": 252
+ }
+}

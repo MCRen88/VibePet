@@ -11,3 +11,5 @@ frames*/
 *.log.*
 .DS_Store
 Thumbs.db
+assets/skins/*/source/
+assets/skins/*/concepts/
