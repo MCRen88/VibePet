@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{APP_NAME} is not running")
             return 1
         print(
-            f"running: name={r.get('name')} skin={r.get('skin')} "
+            f"running: name={r.get('name')} skin={r.get('skin')} theme={r.get('theme') or '-'} "
             f"posture={r.get('posture')} mood={r.get('mood')} playing={r.get('playing')}"
         )
         return 0

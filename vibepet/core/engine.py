@@ -96,6 +96,7 @@ def _now_ms():
 class Engine:
     def __init__(self, manifest, play, bubble=lambda text, ms: None, config=None,
                  now=_now_ms, rand=random.random, on_change=lambda: None, phrases=None):
+        self.manifest = manifest
         self.clips = manifest.get("clips", {})
         self.play_cb = play
         self.bubble_cb = bubble
@@ -692,6 +693,7 @@ class Engine:
         self.next_ambient_at = t + self.ambient_delay()
         self.say(f"idle_{self.mood}" if self.mood in ("tender", "playful", "tired") else "idle", 0.35)
         pool = list(lst) + MOOD_AMBIENT.get(self.mood, [])
+        pool += self.manifest.get("ambient") or []  # extra idle reactions of the active theme
         if self.config["flirt"] and self.mood in ("flirty", "playful"):
             pool += ["wink", "hairflip", "lean"]
         if self.is_late():

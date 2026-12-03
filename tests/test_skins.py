@@ -92,3 +92,55 @@ def test_delete_refuses_bundled_skin(tmp_path: Path):
     assert mgr.delete_skin("default") is False
     assert mgr.delete_skin("extra") is True
     assert mgr.get("extra") is None
+
+
+def _add_theme(skin_dir: Path, theme_id: str, clips: dict, meta: dict | None = None) -> Path:
+    t = skin_dir / "themes" / theme_id
+    (t / "clips").mkdir(parents=True, exist_ok=True)
+    entries = {}
+    for name, size in clips.items():
+        (t / "clips" / f"{name}.webm").write_bytes(b"fake-webm")
+        entries[name] = {"file": f"clips/{name}.webm", "w": size[0], "h": size[1], "fps": 24, "sig": f"t-{name}"}
+    (t / "manifest.json").write_text(json.dumps({"stage": {"w": 0, "h": 0}, "clips": entries}), encoding="utf-8")
+    if meta is not None:
+        (t / "theme.json").write_text(json.dumps(meta), encoding="utf-8")
+    return t
+
+
+def test_theme_discovery_and_merge(tmp_path: Path):
+    skin_dir = _make_skin_dir(tmp_path / "u", "wen")
+    _add_theme(skin_dir, "winter", {"stand.idle": (260, 450), "stand.snowball": (260, 450)},
+               {"name": "Winter Holidays", "ambient": ["snowball"]})
+    mgr = SkinManager(bundled_dir=tmp_path / "b", user_dir=tmp_path / "u", cache_root=tmp_path / "c")
+    skin = mgr.get("wen")
+
+    [theme] = mgr.themes(skin)
+    assert (theme.theme_id, theme.name, theme.exclusive, theme.ambient) == ("winter", "Winter Holidays", False, ("snowball",))
+
+    base = mgr.load_manifest(skin)
+    assert "theme" not in base and set(base["clips"]) == {"stand.idle"}
+
+    mf = mgr.load_manifest(skin, "winter")
+    assert mf["theme"] == "winter" and mf["ambient"] == ["snowball"]
+    assert mf["clips"]["stand.idle"]["file"] == "themes/winter/clips/stand.idle.webm"
+    assert mf["stage"] == {"w": 260, "h": 450}
+    # Themed frames get their own cache, so toggling never re-extracts the base frames.
+    assert mgr.manifest_frames_dir(skin, mf) == tmp_path / "c" / "wen@winter"
+    assert mgr.manifest_frames_dir(skin, base) == tmp_path / "c" / "wen"
+    assert mgr.load_manifest(skin, "missing") == base
+
+
+def test_exclusive_theme_replaces_clip_set(tmp_path: Path):
+    skin_dir = _make_skin_dir(tmp_path / "u", "wen")
+    mf_path = skin_dir / "manifest.json"
+    data = json.loads(mf_path.read_text())
+    data["clips"]["sit.idle"] = {"file": "clips/sit.idle.webm", "w": 252, "h": 448, "fps": 24, "sig": "s"}
+    mf_path.write_text(json.dumps(data))
+    _add_theme(skin_dir, "winter", {"stand.idle": (252, 448)}, {"exclusive": True})
+    _add_theme(skin_dir, "broken", {"stand.wave": (252, 448)}, {"exclusive": True})
+    mgr = SkinManager(bundled_dir=tmp_path / "b", user_dir=tmp_path / "u", cache_root=tmp_path / "c")
+    skin = mgr.get("wen")
+
+    assert set(mgr.load_manifest(skin, "winter")["clips"]) == {"stand.idle"}
+    with pytest.raises(ValueError):
+        mgr.load_manifest(skin, "broken")

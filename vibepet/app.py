@@ -29,7 +29,7 @@ MOODS = ["neutral", "happy", "playful", "flirty", "tender", "curious", "tired", 
 
 
 class _SkinSignals(QObject):
-    ready = Signal(str, bool, str)  # skin_id, ok, message
+    ready = Signal(str, bool, str)  # "skin_id@theme", ok, message
 
 
 class VibePetApp:
@@ -53,13 +53,13 @@ class VibePetApp:
             )
         self.active_skin: SkinInfo = skin
         self.config["skin"] = skin.skin_id
-        self.manifest = self.skins.load_manifest(skin)
+        self.manifest = self._load_manifest(skin)
 
         ok, msg = self.skins.ensure_frames(skin, self.manifest)
         if not ok:
             raise RuntimeError(f"Could not prepare frames for skin '{skin.skin_id}': {msg}")
 
-        self.cache = ClipCache(self.skins.frames_dir(skin.skin_id), self.manifest)
+        self.cache = ClipCache(self.skins.manifest_frames_dir(skin, self.manifest), self.manifest)
         self.cache.configure(self.config["scale"], app.devicePixelRatio())
         self.stage = Stage(self.cache, self.manifest, self.config["scale"])
         self.stage.setWindowTitle(self.display_name())
@@ -145,41 +145,61 @@ class VibePetApp:
 
     # ---- hot-swap skin switching -----------------------------------------------------------
 
+    def _load_manifest(self, skin: SkinInfo) -> dict:
+        """Skin manifest with the configured theme; a broken theme falls back to the base clips."""
+        theme = self.config.get("theme") or None
+        if theme:
+            try:
+                return self.skins.load_manifest(skin, theme)
+            except Exception as exc:
+                print(f"theme '{theme}' not loaded: {exc}", file=sys.stderr)
+        return self.skins.load_manifest(skin)
+
+    def active_theme(self) -> str:
+        return str(self.manifest.get("theme") or "")
+
+    def set_theme(self, theme_id: str) -> tuple[bool, str]:
+        """Turn a clip theme of the active skin on ("" = off) and reload the skin."""
+        self.config["theme"] = theme_id or ""
+        cfg_mod.save_config(self.config)
+        return self.switch_skin(self.active_skin.skin_id)
+
     def switch_skin(self, skin_id: str) -> tuple[bool, str]:
         target = self.skins.get(skin_id)
         if target is None:
             return False, f"Skin '{skin_id}' not found"
         try:
-            manifest = self.skins.load_manifest(target)
+            manifest = self._load_manifest(target)
         except Exception as exc:
             return False, f"Invalid skin manifest: {exc}"
 
         if self.skins.needs_extract(target, manifest):
-            if self._switching_skin == target.skin_id:
+            key = f"{target.skin_id}@{manifest.get('theme') or ''}"
+            if self._switching_skin == key:
                 return True, f"Preparing {target.name}..."
-            self._switching_skin = target.skin_id
+            self._switching_skin = key
             self.stage.show_bubble(f"Preparing {target.name}...")
 
             def _worker() -> None:
                 ok, msg = self.skins.ensure_frames(target, manifest)
-                self._skin_signals.ready.emit(target.skin_id, ok, msg)
+                self._skin_signals.ready.emit(key, ok, msg)
 
             threading.Thread(target=_worker, daemon=True).start()
             return True, f"Preparing {target.name} in background..."
 
         return self._apply_loaded_skin(target, manifest)
 
-    def _finish_skin_switch(self, skin_id: str, ok: bool, msg: str) -> None:
-        if self._switching_skin == skin_id:
+    def _finish_skin_switch(self, key: str, ok: bool, msg: str) -> None:
+        if self._switching_skin == key:
             self._switching_skin = None
         if not ok:
             self.stage.show_bubble(f"Skin error: {msg}")
             return
-        target = self.skins.get(skin_id)
+        target = self.skins.get(key.split("@", 1)[0])
         if target is None:
             return
         try:
-            manifest = self.skins.load_manifest(target)
+            manifest = self._load_manifest(target)
         except Exception as exc:
             self.stage.show_bubble(f"Skin error: {exc}")
             return
@@ -193,7 +213,7 @@ class VibePetApp:
         self.config["skin"] = target.skin_id
 
         old_bottom_right = self.stage.frameGeometry().bottomRight()
-        self.cache = ClipCache(self.skins.frames_dir(target.skin_id), manifest)
+        self.cache = ClipCache(self.skins.manifest_frames_dir(target, manifest), manifest)
         self.cache.configure(self.config["scale"], self.app.devicePixelRatio())
 
         self.stage.cache = self.cache
@@ -352,6 +372,7 @@ class VibePetApp:
             return {
                 "ok": True,
                 "skin": self.active_skin.skin_id,
+                "theme": self.active_theme(),
                 "name": self.display_name(),
                 **self.engine.status(),
                 "clipNames": list(self.manifest["clips"]),
@@ -361,6 +382,9 @@ class VibePetApp:
             return {"ok": True}
         if t == "skin" and isinstance(ev.get("skin"), str):
             ok, msg = self.switch_skin(ev["skin"])
+            return {"ok": ok, "message": msg}
+        if t == "theme" and isinstance(ev.get("theme"), str):
+            ok, msg = self.set_theme(ev["theme"])
             return {"ok": ok, "message": msg}
         if t == "config":
             self.apply_config(ev.get("config") or {})
@@ -403,6 +427,11 @@ class VibePetApp:
             a.setChecked(self.active_skin.skin_id == sk.skin_id)
             sgroup.addAction(a)
             a.triggered.connect(lambda _=False, sid=sk.skin_id: self.switch_skin(sid))
+        for theme in self.skins.themes(self.active_skin):
+            a = skin_menu.addAction(f"{theme.name} theme")
+            a.setCheckable(True)
+            a.setChecked(self.active_theme() == theme.theme_id)
+            a.triggered.connect(lambda on, tid=theme.theme_id: self.set_theme(tid if on else ""))
         m.addSeparator()
 
         def check(menu, label, on, fn):

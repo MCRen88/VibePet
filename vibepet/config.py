@@ -11,6 +11,7 @@ from . import paths
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "skin": "default",
+    "theme": "",                # clip theme of the active skin (e.g. "winter"); empty = base clips
     "companionName": "",        # empty = use active skin's display name
     "language": "en",           # "en" | "uk"
     "flirt": True,

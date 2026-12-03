@@ -26,3 +26,24 @@ python3 -m venv .venv
 - `vibepet/plugins/` — Safe plugin discovery and lifecycle hooks.
 - `vibepet/platform/` — OS-specific adapters (`linux_kde`, `linux_x11`, `windows`).
 - `vibepet/ui/` — Frameless translucent `Stage`, system tray menu, and Studio settings window.
+
+## Skin Themes
+
+A skin can ship optional clip themes (seasonal outfits, holiday sets) in `themes/<id>/`:
+
+```
+my-skin/
+  manifest.json
+  clips/...
+  themes/winter/
+    manifest.json   # same format as the skin manifest (build with tools/build_clips.py --src ... --out themes/winter)
+    theme.json      # {"name": "Winter Holidays", "exclusive": true, "ambient": ["snowball", "cocoa"]}
+    clips/*.webm
+```
+
+- Theme clips override base clips with the same name. With `"exclusive": true` they replace the whole clip set
+  (use it when the outfit changes and the base sit/lie clips would not match); the theme then needs `stand.idle`.
+- `ambient` lists extra reactions (`stand.<reaction>` clips) that join the idle behaviour pool while the theme is on.
+- Switch themes in Studio → **Skins** → **Theme**, in the tray **Skin** menu, or with
+  `vibepet --send '{"type": "theme", "theme": "winter"}'` (`""` turns it off). The choice is saved as `theme` in the config.
+- Themed frames are cached separately (`frames/<skin>@<theme>`), so toggling a theme never re-extracts the base clips.

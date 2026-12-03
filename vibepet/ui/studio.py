@@ -97,6 +97,14 @@ class StudioDialog(QDialog):
         self.skin_meta.setWordWrap(True)
         right.addWidget(self.skin_meta)
 
+        theme_row = QHBoxLayout()
+        theme_row.addWidget(QLabel("Theme:"))
+        self.theme_combo = QComboBox()
+        self.theme_combo.setToolTip("Clip theme of the active skin, e.g. a seasonal outfit")
+        self.theme_combo.activated.connect(self._on_theme_chosen)
+        theme_row.addWidget(self.theme_combo, 1)
+        right.addLayout(theme_row)
+
         open_skins_btn = QPushButton("Open Skins Folder")
         open_skins_btn.clicked.connect(self._open_skins_folder)
         right.addWidget(open_skins_btn)
@@ -119,6 +127,30 @@ class StudioDialog(QDialog):
                 active_row = idx
         if self._skins:
             self.skin_list.setCurrentRow(active_row)
+        self._refresh_themes()
+
+    def _refresh_themes(self) -> None:
+        """Fill the theme switch with the active skin's themes; disabled when it has none."""
+        self.theme_combo.blockSignals(True)
+        self.theme_combo.clear()
+        self.theme_combo.addItem("Off", "")
+        themes = self.companion.skins.themes(self.companion.active_skin) if self.companion.active_skin else []
+        for t in themes:
+            self.theme_combo.addItem(t.name, t.theme_id)
+        idx = self.theme_combo.findData(self.companion.active_theme())
+        self.theme_combo.setCurrentIndex(max(0, idx))
+        self.theme_combo.setEnabled(bool(themes))
+        self.theme_combo.blockSignals(False)
+
+    def _on_theme_chosen(self, _index: int) -> None:
+        theme_id = self.theme_combo.currentData() or ""
+        if theme_id == self.companion.active_theme():
+            return
+        ok, msg = self.companion.set_theme(theme_id)
+        if not ok:
+            QMessageBox.warning(self, "Theme Switch Failed", msg)
+            self._refresh_themes()
+        # On success the combo keeps the choice; refresh_all() runs when background frame unpacking ends.
 
     def _selected_skin(self):
         row = self.skin_list.currentRow()

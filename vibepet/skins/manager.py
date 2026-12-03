@@ -60,6 +60,15 @@ class SkinInfo:
         return None
 
 
+@dataclass(frozen=True)
+class ThemeInfo:
+    theme_id: str
+    name: str
+    exclusive: bool
+    ambient: tuple[str, ...]
+    root_dir: Path
+
+
 class SkinManager:
     def __init__(
         self,
@@ -72,10 +81,12 @@ class SkinManager:
         self.user_dir = user_dir or paths.user_skins_dir()
         self.cache_root = cache_root
 
-    def frames_dir(self, skin_id: str) -> Path:
+    def frames_dir(self, skin_id: str, theme: str | None = None) -> Path:
+        # A theme gets its own cache: its clips reuse base clip names (stand.idle...) with other frames.
+        key = f"{skin_id}@{theme}" if theme else skin_id
         if self.cache_root is not None:
-            return self.cache_root / skin_id
-        return paths.frames_cache_dir(skin_id)
+            return self.cache_root / key
+        return paths.frames_cache_dir(key)
 
     def _read_skin_dir(self, folder: Path, *, bundled: bool) -> SkinInfo | None:
         manifest_path = folder / "manifest.json"
@@ -133,20 +144,71 @@ class SkinManager:
         return skins[0]
 
     @staticmethod
-    def load_manifest(skin: SkinInfo) -> dict:
+    def themes(skin: SkinInfo) -> list[ThemeInfo]:
+        """Optional clip themes of a skin: themes/<id>/manifest.json (+ theme.json metadata)."""
+        root = skin.root_dir / "themes"
+        out: list[ThemeInfo] = []
+        if not root.is_dir():
+            return out
+        for child in sorted(root.iterdir()):
+            if not (child / "manifest.json").is_file() or not SAFE_ID_RE.match(child.name):
+                continue
+            meta: dict = {}
+            try:
+                raw = json.loads((child / "theme.json").read_text("utf-8"))
+                if isinstance(raw, dict):
+                    meta = raw
+            except (OSError, ValueError):
+                pass
+            ambient = meta.get("ambient")
+            out.append(ThemeInfo(
+                theme_id=child.name,
+                name=str(meta.get("name") or child.name.replace("-", " ").title()),
+                exclusive=bool(meta.get("exclusive", False)),
+                ambient=tuple(str(a) for a in ambient) if isinstance(ambient, list) else (),
+                root_dir=child,
+            ))
+        return out
+
+    @classmethod
+    def load_manifest(cls, skin: SkinInfo, theme: str | None = None) -> dict:
+        """Base manifest, or with `theme` the base merged with that theme's clips.
+
+        An exclusive theme replaces the whole clip set (e.g. a different outfit that has no sit/lie clips);
+        otherwise theme clips override base clips of the same name. An unknown theme is ignored.
+        """
         data = json.loads(skin.manifest_path.read_text("utf-8"))
         clips = data.get("clips")
         if not isinstance(clips, dict) or "stand.idle" not in clips:
             raise ValueError("manifest.json must contain a 'stand.idle' clip")
-        return data
+        info = next((t for t in cls.themes(skin) if t.theme_id == theme), None) if theme else None
+        if info is None:
+            return data
+        tmf = json.loads((info.root_dir / "manifest.json").read_text("utf-8"))
+        tclips = {
+            name: {**clip, "file": f"themes/{info.theme_id}/{clip['file']}"}
+            for name, clip in (tmf.get("clips") or {}).items()
+            if isinstance(clip, dict) and clip.get("file")
+        }
+        if info.exclusive and "stand.idle" not in tclips:
+            raise ValueError(f"exclusive theme '{info.theme_id}' must contain a 'stand.idle' clip")
+        merged_clips = tclips if info.exclusive else {**clips, **tclips}
+        stage = dict(
+            w=max(c["w"] for c in merged_clips.values()),
+            h=max(c["h"] for c in merged_clips.values()),
+        )
+        return {**data, "stage": stage, "clips": merged_clips, "theme": info.theme_id, "ambient": list(info.ambient)}
+
+    def manifest_frames_dir(self, skin: SkinInfo, manifest: dict) -> Path:
+        return self.frames_dir(skin.skin_id, manifest.get("theme"))
 
     def ensure_frames(self, skin: SkinInfo, manifest: dict | None = None, progress_cb=None) -> tuple[bool, str]:
         mf = manifest or self.load_manifest(skin)
-        return extract_frames(skin.root_dir, mf, self.frames_dir(skin.skin_id), progress_cb=progress_cb)
+        return extract_frames(skin.root_dir, mf, self.manifest_frames_dir(skin, mf), progress_cb=progress_cb)
 
     def needs_extract(self, skin: SkinInfo, manifest: dict | None = None) -> bool:
         mf = manifest or self.load_manifest(skin)
-        return bool(frames_stale(mf, self.frames_dir(skin.skin_id)))
+        return bool(frames_stale(mf, self.manifest_frames_dir(skin, mf)))
 
     def import_skin(self, source: Path, *, skin_id: str | None = None, overwrite: bool = True) -> SkinInfo:
         """Import a skin from a .vibepet-skin / .zip archive or a directory into user_dir."""
@@ -234,6 +296,8 @@ class SkinManager:
         skin = self.get(skin_id)
         if skin is None or skin.bundled:
             return False
+        for theme in self.themes(skin):
+            shutil.rmtree(self.frames_dir(skin.skin_id, theme.theme_id), ignore_errors=True)
         shutil.rmtree(skin.root_dir, ignore_errors=True)
         shutil.rmtree(self.frames_dir(skin.skin_id), ignore_errors=True)
         return True

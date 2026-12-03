@@ -495,3 +495,15 @@ def test_no_back_clips_means_no_back_posture():
     e, log, _, advance = setup(["stand.idle", "stand.lookaround"], rand=lambda: 0.8)
     e.handle({"type": "posture", "posture": "back"})
     assert e.posture == "stand"
+
+
+def test_theme_ambient_reactions_join_the_idle_pool():
+    log = []
+    e = Engine(
+        manifest={"clips": {n: {"ms": 1000} for n in ("stand.idle", "stand.snowball")}, "ambient": ["snowball"]},
+        play=lambda name, loop: log.append(name),
+        now=lambda: datetime(2026, 12, 20, 12, 0).timestamp() * 1000,  # midday: no late-night yawns in the pool
+        rand=lambda: 0.99,  # last pool entry: the theme's reaction
+    )
+    e.ambient(["lookaround"], 0)
+    assert "stand.snowball" in log
