@@ -5,13 +5,20 @@ import json
 import time
 from typing import Any
 
+from PySide6.QtCore import QCoreApplication
 from PySide6.QtNetwork import QLocalSocket
 
 from . import paths
 
 
+def _ensure_qt_core() -> None:
+    if QCoreApplication.instance() is None:
+        QCoreApplication([])
+
+
 def send_event(event: dict[str, Any], *, server_name: str | None = None, timeout_ms: int = 1500) -> dict[str, Any] | None:
     """Send one JSON-line event to a running VibePet instance and return its reply dict, or None."""
+    _ensure_qt_core()
     target = server_name or paths.ipc_server_name()
     sock = QLocalSocket()
     sock.connectToServer(target)

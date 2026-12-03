@@ -51,7 +51,7 @@ def xdg_set_autostart(on: bool, exec_cmd: str | None = None, icon: Path | None =
             cmd = f'"{sys.executable}"'
         else:
             cmd = f'"{sys.executable}" -m vibepet.cli'
-        ico = icon or (paths.bundled_assets_dir() / "icon.png")
+        ico = icon or (APP_ID if appimage else (paths.bundled_assets_dir() / "icon.png"))
         XDG_ENTRY.write_text(XDG_TEMPLATE.format(name=APP_NAME, exec=cmd, icon=ico), encoding="utf-8")
         return True
     except OSError:

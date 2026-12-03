@@ -6,6 +6,7 @@ __pycache__/
 dist/
 build/
 *.spec
+!packaging/vibepet.spec
 frames*/
 *.log
 *.log.*
