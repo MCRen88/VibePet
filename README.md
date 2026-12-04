@@ -37,13 +37,14 @@ my-skin/
   clips/...
   themes/winter/
     manifest.json   # same format as the skin manifest (build with tools/build_clips.py --src ... --out themes/winter)
-    theme.json      # {"name": "Winter Holidays", "exclusive": true, "ambient": ["snowball", "cocoa"]}
+    theme.json      # {"name": "Winter Holidays", "exclusive": true, "ambient": ["snowball", "cocoa"], "effects": ["snow"]}
     clips/*.webm
 ```
 
 - Theme clips override base clips with the same name. With `"exclusive": true` they replace the whole clip set
   (use it when the outfit changes and the base sit/lie clips would not match); the theme then needs `stand.idle`.
 - `ambient` lists extra reactions (`stand.<reaction>` clips) that join the idle behaviour pool while the theme is on.
+- `effects` adds code-drawn overlays. `"snow"`: slow snowfall that settles on top surfaces of the figure (head, shoulders, hands), slides off when she moves and melts after a few minutes, and builds a drift under her feet.
 - Switch themes in Studio → **Skins** → **Theme**, in the tray **Skin** menu, or with
   `vibepet --send '{"type": "theme", "theme": "winter"}'` (`""` turns it off). The choice is saved as `theme` in the config.
 - Themed frames are cached separately (`frames/<skin>@<theme>`), so toggling a theme never re-extracts the base clips.

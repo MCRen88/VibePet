@@ -62,6 +62,7 @@ class VibePetApp:
         self.cache = ClipCache(self.skins.manifest_frames_dir(skin, self.manifest), self.manifest)
         self.cache.configure(self.config["scale"], app.devicePixelRatio())
         self.stage = Stage(self.cache, self.manifest, self.config["scale"])
+        self.stage.set_snow("snow" in (self.manifest.get("effects") or []))
         self.stage.setWindowTitle(self.display_name())
 
         self.engine = Engine(
@@ -220,6 +221,7 @@ class VibePetApp:
         self.stage.stage_w = manifest["stage"]["w"]
         self.stage.stage_h = manifest["stage"]["h"]
         self.stage.apply_scale(self.config["scale"])
+        self.stage.set_snow("snow" in (manifest.get("effects") or []))
         self.stage.move(old_bottom_right.x() - self.stage.width() + 1, old_bottom_right.y() - self.stage.height() + 1)
         self.stage.setWindowTitle(self.display_name())
 

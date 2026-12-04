@@ -67,6 +67,7 @@ class ThemeInfo:
     exclusive: bool
     ambient: tuple[str, ...]
     root_dir: Path
+    effects: tuple[str, ...] = ()
 
 
 class SkinManager:
@@ -161,12 +162,14 @@ class SkinManager:
             except (OSError, ValueError):
                 pass
             ambient = meta.get("ambient")
+            effects = meta.get("effects")
             out.append(ThemeInfo(
                 theme_id=child.name,
                 name=str(meta.get("name") or child.name.replace("-", " ").title()),
                 exclusive=bool(meta.get("exclusive", False)),
                 ambient=tuple(str(a) for a in ambient) if isinstance(ambient, list) else (),
                 root_dir=child,
+                effects=tuple(str(e) for e in effects) if isinstance(effects, list) else (),
             ))
         return out
 
@@ -197,7 +200,8 @@ class SkinManager:
             w=max(c["w"] for c in merged_clips.values()),
             h=max(c["h"] for c in merged_clips.values()),
         )
-        return {**data, "stage": stage, "clips": merged_clips, "theme": info.theme_id, "ambient": list(info.ambient)}
+        return {**data, "stage": stage, "clips": merged_clips, "theme": info.theme_id, "ambient": list(info.ambient),
+                "effects": list(info.effects)}
 
     def manifest_frames_dir(self, skin: SkinInfo, manifest: dict) -> Path:
         return self.frames_dir(skin.skin_id, manifest.get("theme"))

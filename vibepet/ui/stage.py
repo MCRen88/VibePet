@@ -3,15 +3,18 @@ import threading
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QRegion
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import QWidget
+
+from .snow import SnowField
 
 BUBBLE_ROOM = 68   # transparent strip above the figure for the speech bubble (up to three lines)
 XFADE = 0.16       # seconds of cross-dissolve when one clip hands over to another (a clip's "xfade" overrides it)
 HURRY = 0.45       # seconds she may take to reach a rest frame before an interrupting clip starts
 HURRY_MIN, HURRY_MAX = 3.0, 6.0  # playback speed limits for that
 BUBBLE_W = 240     # the window is at least this wide so phrases fit; the input mask keeps the empty sides click-through
+SNOW_IDLE_STEP = 1 / 15  # snow steps with each new clip frame; on a held frame at least this often
 
 
 class ClipCache:
@@ -71,6 +74,38 @@ class ClipCache:
         return out
 
 
+_SPRITES = {}
+
+
+def _sprite(kind, r, dpr, alpha=1.0):
+    """A soft snow dot ("flake") or a flat snow cap ("cap"), cached. Radius is quantised to 0.25 px and the
+    opacity to steps of 0.1 and baked in: painting with QPainter.setOpacity per sprite is much slower."""
+    rq = max(0.5, round(r * 4) / 4)
+    aq = max(0.1, round(alpha * 10) / 10)
+    key = (kind, rq, aq, dpr)
+    img = _SPRITES.get(key)
+    if img is None:
+        rx, ry = (rq * 1.35, rq * 0.65) if kind == "cap" else (rq, rq)
+        pad = 1.5
+        w, h = 2 * (rx + pad), 2 * (ry + pad)
+        img = QImage(max(1, round(w * dpr)), max(1, round(h * dpr)), QImage.Format_ARGB32_Premultiplied)
+        img.setDevicePixelRatio(dpr)
+        img.fill(0)
+        sp = QPainter(img)
+        sp.setRenderHint(QPainter.Antialiasing)
+        sp.setPen(Qt.NoPen)
+        sp.setOpacity(aq)
+        c = QPointF(w / 2, h / 2)
+        # A cool rim (a shade under a cap) keeps white snow visible over light windows.
+        sp.setBrush(QColor(130, 150, 182, 75))
+        sp.drawEllipse(c + QPointF(0, 0.7 if kind == "cap" else 0), rx + 0.5, ry + 0.5)
+        sp.setBrush(QColor(253, 254, 255))
+        sp.drawEllipse(c, rx, ry)
+        sp.end()
+        _SPRITES[key] = img
+    return img
+
+
 class Stage(QWidget):
     ended = Signal(str)          # a one-shot clip finished (or failed to load)
     poked = Signal()             # click without drag
@@ -99,6 +134,9 @@ class Stage(QWidget):
         self.xfade_t0 = 0.0
         self.xfade = XFADE
         self.hurry = None        # dict while she hurries to a rest frame: pos, target, step, t, then (name, loop)
+        self.snow = None         # SnowField while a theme with the "snow" effect is on
+        self.snow_t = 0.0
+        self.floor_cache = {}    # clip name -> foot line (logical px from the figure top)
 
         # Tool + stay-on-top: KWin keeps it above normal windows and out of the taskbar.
         # WindowDoesNotAcceptFocus: she must never steal focus from the terminal or editor.
@@ -124,7 +162,20 @@ class Stage(QWidget):
     def apply_scale(self, scale):
         self.scale = scale
         self.setFixedSize(max(round(self.stage_w * scale), BUBBLE_W), round(self.stage_h * scale) + BUBBLE_ROOM)
+        self.floor_cache.clear()
+        if self.snow is not None:
+            self.snow.resize(round(self.stage_w * scale), round(self.stage_h * scale), scale)
         self._update_mask()
+
+    def set_snow(self, on):
+        """Falling snow that settles on her and under her feet (a theme effect)."""
+        if not on:
+            self.snow = None
+        elif self.snow is None:
+            self.snow = SnowField(round(self.stage_w * self.scale), round(self.stage_h * self.scale), self.scale)
+            self.snow_t = time.monotonic()
+        self.floor_cache.clear()
+        self.update()
 
     def set_flag(self, flag, on):
         """Changing a window flag hides the window, so show it again (without taking focus)."""
@@ -186,6 +237,13 @@ class Stage(QWidget):
         self.update()
 
     def _tick(self):
+        before = (self.clip_name, self.frame_idx)
+        self._tick_clip()
+        if self.snow is not None and self.frames:
+            # Step the snow together with the clip's own frame changes, so both share one repaint.
+            self._snow_tick(force=(self.clip_name, self.frame_idx) != before)
+
+    def _tick_clip(self):
         if not self.frames:
             return
         n = len(self.frames)
@@ -212,6 +270,104 @@ class Stage(QWidget):
         if idx != self.frame_idx or self._fading():
             self.frame_idx = idx
             self.update()
+
+    def _current_img(self):
+        if self.frames and 0 <= self.frame_idx < len(self.frames):
+            return self.frames[self.frame_idx]
+        return None
+
+    def _snow_origin(self):
+        """Top-left of the figure in window coordinates (logical px), as paintEvent places it."""
+        img = self._current_img()
+        if img is None:
+            return 0.0, 0.0
+        w, h = img.width() / self.cache.dpr, img.height() / self.cache.dpr
+        return (self.width() - w) / 2, self.height() - h
+
+    def _floor_y(self):
+        """Lowest opaque row of the clip's first frame: where her boots touch the ground."""
+        name = self.clip_name
+        if name not in self.floor_cache:
+            img, dpr = self.frames[0], self.cache.dpr
+            floor = img.height()
+            for y in range(img.height() - 1, -1, -1):
+                if any(img.pixel(x, y) >> 24 > 140 for x in range(0, img.width(), 2)):
+                    floor = y
+                    break
+            self.floor_cache[name] = floor / dpr
+        return self.floor_cache[name]
+
+    def _snow_tick(self, force=False):
+        now = time.monotonic()
+        if not force and now - self.snow_t < SNOW_IDLE_STEP:
+            return
+        dt, self.snow_t = now - self.snow_t, now
+        img, dpr = self._current_img(), self.cache.dpr
+        if img is None:
+            return
+        iw, ih = img.width(), img.height()
+
+        def alpha_at(x, y):
+            px, py = int(x * dpr), int(y * dpr)
+            if 0 <= px < iw and 0 <= py < ih:
+                return img.pixel(px, py) >> 24
+            return 0
+
+        self.snow.step(dt, alpha_at, self._floor_y())
+        self.update()
+
+    def _stuck_layer(self):
+        """Snow resting on her and the drift at her feet, cached as one image: it changes a few times a second,
+        not every frame. Rebuilt when a flake lands, falls off or melts, and once a second for the melt fade."""
+        snow, dpr, now = self.snow, self.cache.dpr, time.monotonic()
+        layer = getattr(self, "_layer", None)
+        if layer is not None and self._layer_key == (snow.version, dpr) and now - self._layer_t < 1.0:
+            return layer
+        layer = QImage(max(1, round(snow.w * dpr)), max(1, round(snow.h * dpr)), QImage.Format_ARGB32_Premultiplied)
+        layer.setDevicePixelRatio(dpr)
+        layer.fill(0)
+        lp = QPainter(layer)
+        if self.frames and any(d > 0.2 for d in snow.drift):
+            # Drift under her feet: a soft white mound with a cool shadow edge, in front of the boots.
+            floor = self._floor_y()
+            path = QPainterPath()
+            path.moveTo(0, floor + 2)
+            for i, d in enumerate(snow.drift):
+                path.lineTo(i * 2 + 1, floor - d)
+            path.lineTo(snow.cols * 2, floor + 2)
+            path.closeSubpath()
+            lp.setRenderHint(QPainter.Antialiasing)
+            lp.setPen(Qt.NoPen)
+            lp.setBrush(QColor(150, 170, 200, 90))
+            lp.drawPath(path.translated(0, 1.2))
+            lp.setBrush(QColor(250, 252, 255, 235))
+            lp.drawPath(path)
+        for s in snow.stuck:
+            a = s.opacity()
+            if a <= 0.02:
+                continue
+            spr = _sprite("cap", s.r, dpr)
+            lp.setOpacity(a)
+            lp.drawImage(QPoint(round(s.x - spr.width() / (2 * dpr)), round(s.y - spr.height() / (2 * dpr))), spr)
+        lp.end()
+        self._layer, self._layer_key, self._layer_t = layer, (snow.version, dpr), now
+        return layer
+
+    def _paint_snow(self, p):
+        ox, oy = self._snow_origin()
+        snow = self.snow
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        # Flakes and caps are pre-rendered sprites blitted at whole pixels: hundreds of antialiased ellipses,
+        # or sprites at fractional positions (smooth-transform path), cost several times more CPU.
+        p.setRenderHint(QPainter.SmoothPixmapTransform, False)
+        dpr = self.cache.dpr
+        p.drawImage(QPoint(round(ox), round(oy)), self._stuck_layer())
+        for f in snow.flakes:
+            spr = _sprite("flake", f.r, dpr, f.a)
+            p.drawImage(QPoint(round(ox + f.x - spr.width() / (2 * dpr)), round(oy + f.y - spr.height() / (2 * dpr))), spr)
+        p.restore()
 
     def _fading(self):
         return self.prev_img is not None and time.monotonic() - self.xfade_t0 < self.xfade
@@ -295,6 +451,8 @@ class Stage(QWidget):
             else:
                 self.prev_img = None
                 p.drawImage(target, img)
+        if self.snow is not None:
+            self._paint_snow(p)
         if self.bubble_alpha > 0.01 and self.bubble_text:
             self._paint_bubble(p)
 
