@@ -671,6 +671,8 @@ class Engine:
             lie_after = (8 + self.rand() * 8) * MIN * s
             if self.posture_available("lie") and t - self.posture_since > lie_after and idle_for > lie_after:
                 return self.goto("lie")
+            if not self.posture_available("lie") and t - self.posture_since > (1.5 + self.rand() * 2.0) * MIN * s:
+                return self.goto("stand")
             if t >= self.next_ambient_at:
                 self.ambient(AMBIENT_SIT, t)
         elif p == "lie":
