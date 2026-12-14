@@ -27,6 +27,13 @@ python3 -m venv .venv
 - `vibepet/platform/` — OS-specific adapters (`linux_kde`, `linux_x11`, `windows`).
 - `vibepet/ui/` — Frameless translucent `Stage`, system tray menu, and Studio settings window.
 
+## Bundled Skins
+
+- `default` — **Nyx**, the default anime companion.
+- `nova` — **Nova**, a cyber-fantasy AI companion with mechanical wings and a holographic console (22 clips, stand/sit/back postures).
+
+Pick one in Studio -> **Skins**, or start with `vibepet --skin nova`. Bundled skins live in `assets/skins/<id>/`; the packaging spec ships each skin's runtime files (`skin.json`, `manifest.json`, `icon.png`, `preview.jpg`, `clips/`, `themes/`).
+
 ## Skin Themes
 
 A skin can ship optional clip themes (seasonal outfits, holiday sets) in `themes/<id>/`:

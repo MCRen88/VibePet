@@ -1,0 +1,489 @@
+{
+ "clips": {
+  "back.idle": {
+   "file": "clips/back.idle.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": true,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     157,
+     191
+    ]
+   ],
+   "sig": "65493692074f",
+   "w": 252
+  },
+  "back.lookaround": {
+   "file": "clips/back.lookaround.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     151,
+     159
+    ],
+    [
+     176,
+     191
+    ]
+   ],
+   "sig": "c4df58654a26",
+   "w": 252
+  },
+  "back_to_stand": {
+   "file": "clips/back_to_stand.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "3827f3a3c597",
+   "w": 252,
+   "xfade": 300
+  },
+  "sit.busy": {
+   "file": "clips/sit.busy.webm",
+   "fps": 24.0,
+   "frames": 96,
+   "h": 448,
+   "loop": true,
+   "ms": 4000,
+   "rest": [
+    [
+     0,
+     1
+    ],
+    [
+     95,
+     95
+    ]
+   ],
+   "sig": "b96c8ff0e55d",
+   "w": 252
+  },
+  "sit.idle": {
+   "file": "clips/sit.idle.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": true,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     6
+    ],
+    [
+     158,
+     191
+    ]
+   ],
+   "sig": "b6369e7f1a44",
+   "w": 252
+  },
+  "sit.think": {
+   "file": "clips/sit.think.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     6
+    ],
+    [
+     162,
+     191
+    ]
+   ],
+   "sig": "ca1c9f1344be",
+   "w": 252
+  },
+  "sit_to_stand": {
+   "file": "clips/sit_to_stand.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     3
+    ],
+    [
+     34,
+     38
+    ],
+    [
+     48,
+     52
+    ],
+    [
+     61,
+     65
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "9a461cbecd93",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.bored": {
+   "file": "clips/stand.bored.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     4
+    ],
+    [
+     169,
+     175
+    ],
+    [
+     189,
+     191
+    ]
+   ],
+   "sig": "867e329093c1",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.bored.2": {
+   "file": "clips/stand.bored.2.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     9
+    ],
+    [
+     161,
+     191
+    ]
+   ],
+   "sig": "c9658eb473f1",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.busy": {
+   "file": "clips/stand.busy.webm",
+   "fps": 24.0,
+   "frames": 96,
+   "h": 448,
+   "loop": true,
+   "ms": 4000,
+   "rest": [
+    [
+     0,
+     1
+    ],
+    [
+     95,
+     95
+    ]
+   ],
+   "sig": "bd33a69546af",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.idle": {
+   "file": "clips/stand.idle.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": true,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     168,
+     191
+    ]
+   ],
+   "sig": "cd0f9a9e520d",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.lean": {
+   "file": "clips/stand.lean.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     9
+    ],
+    [
+     161,
+     191
+    ]
+   ],
+   "sig": "c9658eb473f1",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.lookaround": {
+   "file": "clips/stand.lookaround.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     183,
+     191
+    ]
+   ],
+   "sig": "f563fa5ef535",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.lookaround.2": {
+   "file": "clips/stand.lookaround.2.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     184,
+     191
+    ]
+   ],
+   "sig": "e0269caeece1",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.proud": {
+   "file": "clips/stand.proud.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     6
+    ],
+    [
+     168,
+     191
+    ]
+   ],
+   "sig": "afb7f05a26fe",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.tease": {
+   "file": "clips/stand.tease.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     7
+    ],
+    [
+     163,
+     191
+    ]
+   ],
+   "sig": "02918f4a33d3",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.think": {
+   "file": "clips/stand.think.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     184,
+     191
+    ]
+   ],
+   "sig": "e0269caeece1",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.waiting": {
+   "file": "clips/stand.waiting.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": true,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     168,
+     191
+    ]
+   ],
+   "sig": "cd0f9a9e520d",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.wave": {
+   "file": "clips/stand.wave.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     172,
+     191
+    ]
+   ],
+   "sig": "0c4b9895e2d9",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand.wind": {
+   "file": "clips/stand.wind.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     5
+    ],
+    [
+     128,
+     130
+    ],
+    [
+     147,
+     191
+    ]
+   ],
+   "sig": "dd9deed0889e",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand_to_back": {
+   "file": "clips/stand_to_back.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     3
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "3087ba0ad27f",
+   "w": 252,
+   "xfade": 300
+  },
+  "stand_to_sit": {
+   "file": "clips/stand_to_sit.webm",
+   "fps": 24.0,
+   "frames": 192,
+   "h": 448,
+   "loop": false,
+   "ms": 8000,
+   "rest": [
+    [
+     0,
+     4
+    ],
+    [
+     191,
+     191
+    ]
+   ],
+   "sig": "e0795756d57d",
+   "w": 252,
+   "xfade": 300
+  }
+ },
+ "stage": {
+  "h": 448,
+  "w": 252
+ }
+}

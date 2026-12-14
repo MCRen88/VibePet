@@ -144,3 +144,15 @@ def test_exclusive_theme_replaces_clip_set(tmp_path: Path):
     assert set(mgr.load_manifest(skin, "winter")["clips"]) == {"stand.idle"}
     with pytest.raises(ValueError):
         mgr.load_manifest(skin, "broken")
+
+
+def test_bundled_skins_are_complete(tmp_path: Path):
+    """Every skin shipped in assets/skins loads and has all clip files its manifest names."""
+    bundled = Path(__file__).resolve().parents[1] / "assets" / "skins"
+    mgr = SkinManager(bundled_dir=bundled, user_dir=tmp_path / "none")
+    skins = {s.skin_id: s for s in mgr.discover()}
+    assert {"default", "nova"} <= skins.keys()
+    for skin in skins.values():
+        manifest = mgr.load_manifest(skin)
+        for name, clip in manifest["clips"].items():
+            assert (skin.root_dir / clip["file"]).is_file(), f"{skin.skin_id}: missing {name}"

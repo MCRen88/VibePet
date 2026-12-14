@@ -13,15 +13,18 @@ datas = [
     (str(ROOT / "vibepet" / "platform" / "kwin"), "vibepet/platform/kwin"),
 ]
 
-# Include default skin runtime files only (skip raw source/, concepts/, refs/)
-default_skin = ROOT / "assets" / "skins" / "default"
-for rel in ("skin.json", "manifest.json", "icon.png", "preview.jpg", "phrases.json", "behavior.json"):
-    p = default_skin / rel
-    if p.is_file():
-        datas.append((str(p), "assets/skins/default"))
-clips_dir = default_skin / "clips"
-if clips_dir.is_dir():
-    datas.append((str(clips_dir), "assets/skins/default/clips"))
+# Include runtime files of every bundled skin only (skip raw source/, concepts/, refs/)
+for skin_dir in sorted((ROOT / "assets" / "skins").iterdir()):
+    if not (skin_dir / "manifest.json").is_file():
+        continue
+    dest = f"assets/skins/{skin_dir.name}"
+    for rel in ("skin.json", "manifest.json", "icon.png", "preview.jpg", "phrases.json", "behavior.json"):
+        p = skin_dir / rel
+        if p.is_file():
+            datas.append((str(p), dest))
+    for sub in ("clips", "themes"):
+        if (skin_dir / sub).is_dir():
+            datas.append((str(skin_dir / sub), f"{dest}/{sub}"))
 
 # Include bundled ffmpeg binary when placed in packaging/bin/ by CI
 binaries = []
